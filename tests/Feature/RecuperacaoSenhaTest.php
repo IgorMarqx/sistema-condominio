@@ -105,15 +105,23 @@ class RecuperacaoSenhaTest extends TestCase
         $this->predio();
         $user = $this->morador('302');
         $user->update(['telefone' => '5583999991492']);
-        Http::fake(['https://v2-api.gzappy.com/message/send-text' => Http::response(['success' => true])]);
+        Http::fake([
+            'https://api.pongzap.com/v1/instances?*' => Http::response(['object' => 'list', 'has_more' => false, 'next_cursor' => null, 'data' => [
+                ['object' => 'instance', 'id' => 'inst_condominio', 'status' => 'connected'],
+            ]]),
+            'https://api.pongzap.com/v1/instances/inst_condominio/messages' => Http::response(['object' => 'message', 'status' => 'accepted'], 202),
+        ]);
 
         $this->postJson('/recuperar-senha/enviar', ['identificador' => '302', 'canal' => 'whatsapp'])
             ->assertOk()->assertJsonPath('destino', '(83) •••••-1492');
 
-        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer chave-teste')
-            && $request['phone'] === ['5583999991492']
-            && str_contains($request['message'], 'https://condominio.teste/redefinir-senha/')
-            && str_contains($request['message'], 'login=302'));
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/messages')
+            && $request->hasHeader('Authorization', 'Bearer chave-teste')
+            && $request->hasHeader('Idempotency-Key')
+            && $request['type'] === 'text'
+            && $request['to'] === '+5583999991492'
+            && str_contains($request['text'], 'https://condominio.teste/redefinir-senha/')
+            && str_contains($request['text'], 'login=302'));
         $this->assertDatabaseHas('password_reset_tokens', ['email' => '302']);
         Mail::assertNothingSent();
     }
