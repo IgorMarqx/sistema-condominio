@@ -22,8 +22,13 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    /*
+     * WhatsApp pela API nova do Gzappy (PongZap, https://docs.pongzap.com). A chave
+     * (GZAPPY_API_KEY, `sk_live_…`) vale para a organização inteira; a instância é a conectada,
+     * descoberta pela API. GZAPPY_URL, da API antiga, não é mais usada.
+     */
     'gzappy' => [
-        'url' => env('GZAPPY_URL', 'https://v2-api.gzappy.com/'),
+        'api_url' => 'https://api.pongzap.com/v1',
         'api_key' => env('GZAPPY_API_KEY'),
         'timeout' => (int) env('GZAPPY_TIMEOUT', 15),
         'connect_timeout' => (int) env('GZAPPY_CONNECT_TIMEOUT', 5),
